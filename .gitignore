@@ -6,3 +6,4 @@ compiled/
 \#*
 .\#*
 racketarra.code-workspace
+/dist/

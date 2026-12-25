@@ -1,0 +1,93 @@
+name: Release
+
+# A tag such as v1.0 builds the programs and publishes them. Started by hand,
+# it only checks that they can be built and that they open.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GH_REPO: ${{ github.repository }}
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  test:
+    uses: ./.github/workflows/tests.yml
+
+  # Nobody sees the release until every system has its file in it.
+  draft:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Create the draft
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: |
+            Bajá el archivo de tu sistema, descomprimilo y abrí `racketarra` con doble clic. No hace falta instalar Racket.
+
+            - **Linux:** `racketarra-linux-x86_64.tar.gz`. Usa GTK 3, que ya viene en casi todos los escritorios.
+            - **Windows:** `racketarra-windows-x86_64.zip`. Si aparece un aviso de SmartScreen, elegí «Más información» y después «Ejecutar de todas formas».
+            - **macOS:** `racketarra-macos-aarch64.zip` para Apple Silicon y `racketarra-macos-x86_64.zip` para Intel. La primera vez, macOS avisa que no puede verificar el programa: se autoriza en Ajustes del Sistema › Privacidad y seguridad › «Abrir igualmente».
+        run: >
+          gh release view "$TAG" ||
+          gh release create "$TAG" --draft --verify-tag --title "racketarra $TAG" --notes "$NOTES"
+
+  build:
+    name: ${{ matrix.name }}
+    needs: draft
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-24.04, architecture: x64 }
+          - { name: windows-x86_64, os: windows-2025, architecture: x64 }
+          - { name: macos-aarch64, os: macos-15, architecture: arm64 }
+          - { name: macos-x86_64, os: macos-15-intel, architecture: x64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Bogdanp/setup-racket@bc44014285a059d4943211af178ad2383f2c2a1f # v1.16
+        with:
+          version: "9.3"
+          architecture: ${{ matrix.architecture }}
+      - name: Install a virtual display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64
+      - name: Build
+        if: runner.os != 'Linux'
+        run: racket tools/BUILD.rkt --check
+      - name: Build on the virtual display
+        if: runner.os == 'Linux'
+        run: xvfb-run -a -s "-screen 0 1600x1000x24" racket tools/BUILD.rkt --check
+      - name: Add the file to the release
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/racketarra-* --clobber
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "$TAG" --draft=false --latest
