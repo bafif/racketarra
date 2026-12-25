@@ -1,18 +1,25 @@
-#lang racket
+#lang racket/base
 
-(provide GLOBAL_SCALE)
+(provide NECK_FRETS
+         (struct-out chord))
 
-(provide fret fret-NUM fret-NOTA fret-COLOR)
+; COMMON CONSTANTS
+;;;;;;;;;;;;;;;;;;;;
 
-
-; GRAPHIC ENVIRONMENT
-;;;;;;;;;;;;;;;;;;;;;
-
-; Value by which the rest of the graphical interface is scaled.
-(define GLOBAL_SCALE 3/2)
+; Number of frets on the neck, not counting the open string.
+(define NECK_FRETS 24)
 
 ; COMMON STRUCTURES
 ;;;;;;;;;;;;;;;;;;;;;
 
-; Structure that represents the divisions of the string into notes.
-(struct fret [NUM NOTA COLOR])
+; Pitch classes are integers from 0 to 11, with C = 0.
+; root    : pitch class
+; quality : one of the symbols in QUALITIES (THEORY.rkt)
+; bass    : pitch class, or #f when the root is the lowest note
+; The guard reduces every value to its canonical form, so C/C and C are equal.
+(struct chord (root quality bass)
+  #:transparent
+  #:guard (lambda (root quality bass name)
+            (let* ([root (modulo root 12)]
+                   [bass (and bass (modulo bass 12))])
+              (values root quality (and bass (not (= bass root)) bass)))))
