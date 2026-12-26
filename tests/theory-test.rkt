@@ -183,3 +183,11 @@
   (check-equal? (transpose-chord (parse-chord "G") 2) (parse-chord "A"))
   (check-equal? (transpose-chord (parse-chord "D/F#") -2) (parse-chord "C/E"))
   (check-equal? (transpose-chord (parse-chord "Bm") 1) (parse-chord "Cm")))
+
+(test-case "a sharp or a flat may be written apart, and the words in the feminine"
+  (for ([pair (in-list '(("si b" "Bb") ("la b" "Ab") ("do # m" "C#m") ("la b m7" "Abm7")
+                         ("do aumentada" "Caug") ("do disminuida" "Cdim") ("do suspendida" "Csus4")
+                         ; These were already something else.
+                         ("do #5" "Caug") ("Do b" "B")))])
+    (check-equal? (parse-chord (car pair)) (parse-chord (cadr pair)) (car pair)))
+  (check-false (parse-chord "C b9")))

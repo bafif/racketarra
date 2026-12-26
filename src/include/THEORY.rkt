@@ -179,17 +179,19 @@
         "septimamayor" 'maj7 "mayorseptimamayor" 'maj7 "menorsexta" 'm6
         "maj7" 'maj7 "ma7" 'maj7 "major7" 'maj7 "mayor7" 'maj7 "mayorseptima" 'maj7
         "min7" 'm7 "mi7" 'm7 "minor7" 'm7 "menor7" 'm7 "menorseptima" 'm7
-        "sus2" 'sus2 "sus4" 'sus4 "sus" 'sus4 "4" 'sus4 "2" 'sus2
-        "dim" 'dim "°" 'dim "o" 'dim "diminished" 'dim "disminuido" 'dim
+        "sus2" 'sus2 "sus4" 'sus4 "sus" 'sus4 "suspendido" 'sus4 "suspendida" 'sus4
+        "suspendido4" 'sus4 "suspendida4" 'sus4 "suspendido2" 'sus2 "suspendida2" 'sus2 "4" 'sus4 "2" 'sus2
+        "dim" 'dim "°" 'dim "o" 'dim "diminished" 'dim "disminuido" 'dim "disminuida" 'dim
         "aug" 'aug "+" 'aug "#5" 'aug "+5" 'aug "5+" 'aug
-        "augmented" 'aug "aumentado" 'aug
+        "augmented" 'aug "aumentado" 'aug "aumentada" 'aug
         "6" '|6| "maj6" '|6| "add6" '|6| "mayor6" '|6| "sexta" '|6| "mayorsexta" '|6|
         "min6" 'm6 "mi6" 'm6 "minor6" 'm6 "menor6" 'm6
         "add9" 'add9 "add2" 'add9
         "5" '|5| "quinta" '|5|
         "min7b5" 'm7b5 "mi7b5" 'm7b5 "menor7b5" 'm7b5 "semidisminuido" 'm7b5
-        "dim7" 'dim7 "°7" 'dim7 "o7" 'dim7 "disminuido7" 'dim7
-        "disminuidoseptima" 'dim7 "septimadisminuida" 'dim7
+        "semidisminuida" 'm7b5
+        "dim7" 'dim7 "°7" 'dim7 "o7" 'dim7 "disminuido7" 'dim7 "disminuida7" 'dim7
+        "disminuidoseptima" 'dim7 "disminuidaseptima" 'dim7 "septimadisminuida" 'dim7
         "9" '|9| "7/9" '|9| "79" '|9| "novena" '|9|))
 
 (define NOTE_PCS
@@ -225,7 +227,9 @@
               [root (in-value (regexp-match root-rx str))]
               #:when root
               [after (in-value (substring str (string-length (car root))))]
-              [accidental-rx (in-list '(#px"^ *(?i:sostenido|sharp|bemol|flat)" #px"^[#bB]" #px"^"))]
+              [accidental-rx (in-list '(#px"^ *(?i:sostenido|sharp|bemol|flat)" #px"^[#bB]" #px"^"
+                                         ; "si b", "do # m". It goes last: "do #5" is Caug.
+                                         #px"^ +[#bB](?=[ /mM]|$)"))]
               [accidental (in-value (regexp-match accidental-rx after))]
               #:when accidental)
     (let ([mark (string-downcase (string-trim (car accidental)))])
