@@ -195,6 +195,29 @@
     (check-equal? (entry-shape (second (sequence-entries (model-seq (model)))))
                   (current-shape (model))))
 
+  (test-case "undo takes back a deleted chord, or what was typed after it"
+    (send (view 'search) focus)
+    (settle)
+    (define v (view 'sequence))
+    (define center (send v region-center '(card 1)))
+    (send v on-event (new mouse-event% [event-type 'motion]
+                          [x (inexact->exact (round (car center)))]
+                          [y (inexact->exact (round (cdr center)))]))
+    (settle)
+    (press v '(delete 1))
+    (check-equal? (saved-names) '("G" "G"))
+    (send window undo!)
+    (check-equal? (saved-names) '("G" "D" "G"))
+    (send window redo!)
+    (check-equal? (saved-names) '("G" "G"))
+    (send window undo!)
+    (type "Am")
+    (when (send (view 'search) has-caret?)
+      (send window undo!)
+      (check-equal? (saved-names) '("G" "D" "G"))
+      (check-not-equal? (send (view 'search) get-text) "Am"))
+    (type "D"))
+
   (test-case "files are saved, opened again and never lost without asking"
     (define path (build-path dir "canción"))
     (define file (build-path dir "canción.txt"))

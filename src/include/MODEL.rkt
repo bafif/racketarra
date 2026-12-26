@@ -31,7 +31,8 @@
          update-settings
          ; sequence
          model-dirty? can-save-chord? save-chord replace-loaded load-entry
-         edit-sequence set-title new-sequence sequence-opened sequence-saved)
+         edit-sequence undo-edit redo-edit can-undo? can-redo?
+         set-title new-sequence sequence-opened sequence-saved)
 
 ; settings  : hash of SETTINGS.rkt; the tuning and the capo are in there
 ; text      : what is written in the search box
@@ -44,7 +45,10 @@
 ; seq saved : the sequence and how it was when it was last saved
 ; path      : its file, or #f
 ; loaded    : index of the saved chord that is back on the neck, or #f
-(struct model (settings text chord pins shape preferred variants index seq saved path loaded)
+; past      : sequences before each change of its chords, the last one first
+; future    : the ones that were undone, the next one first
+(struct model (settings text chord pins shape preferred variants index seq saved path loaded
+                past future)
   #:transparent)
 
 (define (free-strings settings)
@@ -52,7 +56,7 @@
 
 (define (make-model settings)
   (model settings "" #f (free-strings settings) (free-strings settings) #f '() #f
-         empty-sequence empty-sequence #f #f))
+         empty-sequence empty-sequence #f #f '() '()))
 
 (define (setting m key) (hash-ref (model-settings m) key))
 (define (max-fret settings) (- NECK_FRETS (hash-ref settings 'capo)))
@@ -337,17 +341,47 @@
 (define (replace-loaded m)
   (define index (model-loaded m))
   (if (and index (can-save-chord? m))
-      (struct-copy model m
-                   [seq (sequence-replace (model-seq m) index (current-entry m))])
+      (struct-copy model (change-sequence m (sequence-replace (model-seq m) index (current-entry m)))
+                   [loaded index])
       m))
 
-; Any change of order makes the loaded index point to another chord.
 (define (edit-sequence m change)
-  (define changed (change (model-seq m)))
-  (struct-copy model m
-               [seq changed]
-               [loaded (and (equal? (sequence-entries changed) (sequence-entries (model-seq m)))
-                            (model-loaded m))]))
+  (change-sequence m (change (model-seq m))))
+
+; Any change of order makes the loaded index point to another chord. The title
+; is not a step to undo: its box has an undo of its own.
+(define (change-sequence m changed)
+  (if (equal? (sequence-entries changed) (sequence-entries (model-seq m)))
+      (struct-copy model m [seq changed])
+      (struct-copy model m
+                   [seq changed]
+                   [loaded #f]
+                   [past (cons (model-seq m) (model-past m))]
+                   [future '()])))
+
+(define (can-undo? m) (pair? (model-past m)))
+(define (can-redo? m) (pair? (model-future m)))
+
+; The chords as they were, under the title of now.
+(define (chords-of s m) (sequence-retitle s (sequence-title (model-seq m))))
+
+(define (undo-edit m)
+  (if (can-undo? m)
+      (struct-copy model m
+                   [seq (chords-of (car (model-past m)) m)]
+                   [loaded #f]
+                   [past (cdr (model-past m))]
+                   [future (cons (model-seq m) (model-future m))])
+      m))
+
+(define (redo-edit m)
+  (if (can-redo? m)
+      (struct-copy model m
+                   [seq (chords-of (car (model-future m)) m)]
+                   [loaded #f]
+                   [past (cons (model-seq m) (model-past m))]
+                   [future (cdr (model-future m))])
+      m))
 
 (define (set-title m title)
   (edit-sequence m (lambda (s) (sequence-retitle s title))))
@@ -376,7 +410,7 @@
                                [text ""] [chord #f] [shape (entry-shape e)] [preferred ch]))))
 
 (define (with-sequence m s path)
-  (struct-copy model m [seq s] [saved s] [path path] [loaded #f]))
+  (struct-copy model m [seq s] [saved s] [path path] [loaded #f] [past '()] [future '()]))
 
 (define (new-sequence m) (with-sequence m empty-sequence #f))
 (define (sequence-opened m s path) (with-sequence m s path))

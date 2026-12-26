@@ -97,6 +97,8 @@
                           (not (eqv? (model-loaded old) (model-loaded model)))))
       (define before (sequence-entries (model-seq old)))
       (define now (sequence-entries (model-seq model)))
+      (unless (equal? before now) (set! typed-last? #f))
+      (enable-undo!)
       (when (and (> (length now) (length before)) (pair? before))
         (reveal-in! sequence-view (sub1 (length now))))
       (when (and (grid?) (model-index model))
@@ -105,6 +107,21 @@
                                         (eq? (model-settings old) (model-settings model)))))
         (send sheet-window refresh-all!))
       (when play? (play!)))
+
+    ; Ctrl+Z is for whatever was done last: in the menu it would otherwise
+    ; take the key away from the boxes of text.
+    (define typed-last? #f)
+    (define (typed! text current)
+      (unless (string=? text current) (set! typed-last? #t)))
+    (define (undo-or-redo! operation change)
+      (define field
+        (and typed-last?
+             (for/first ([f (in-list (list search-field title-field))] #:when (send f has-caret?)) f)))
+      (if field
+          (send (send field get-editor) do-edit-operation operation)
+          (update! change)))
+    (define/public (undo!) (undo-or-redo! 'undo undo-edit))
+    (define/public (redo!) (undo-or-redo! 'redo redo-edit))
 
     (define (change-settings! settings)
       (update! (lambda (m) (update-settings m settings))))
@@ -190,7 +207,9 @@
     (define search-field
       (new field% [parent header]
            [placeholder (lambda () (tr 'search-placeholder))]
-           [changed (lambda (text) (update! (lambda (m) (set-search m text))))]
+           [changed (lambda (text)
+                      (typed! text (model-text model))
+                      (update! (lambda (m) (set-search m text))))]
            [special
             (lambda (key)
               (case key
@@ -270,7 +289,9 @@
     (define title-field
       (new field% [parent sequence-box] [behind theme-panel] [margin 8]
            [placeholder (lambda () (tr 'sheet-title-placeholder))]
-           [changed (lambda (text) (update! (lambda (m) (set-title m text))))]
+           [changed (lambda (text)
+                      (typed! text (sequence-title (model-seq model)))
+                      (update! (lambda (m) (set-title m text))))]
            [special (lambda (key)
                       (and (memv key '(escape #\return numpad-enter))
                            (begin (send neck-view focus) #t)))]))
@@ -780,6 +801,13 @@
 
     (define menu-bar (new menu-bar% [parent this]))
 
+    ; Made again with every language.
+    (define undo-item #f)
+    (define redo-item #f)
+    (define (enable-undo!)
+      (send undo-item enable (can-undo? model))
+      (send redo-item enable (can-redo? model)))
+
     (define (build-menus!)
       (for ([item (in-list (send menu-bar get-items))]) (send item delete))
       (define (menu title) (new menu% [label title] [parent menu-bar]))
@@ -812,6 +840,11 @@
       (item chord-menu (tr 'sequence-save-chord) save-chord! #\d)
 
       (define sequence-menu (menu (tr 'menu-sequence)))
+      (set! undo-item (item sequence-menu (tr 'undo) (lambda () (undo!)) #\z))
+      (set! redo-item (item sequence-menu (tr 'redo) (lambda () (redo!)) #\z
+                            (cons 'shift (get-default-shortcut-prefix))))
+      (enable-undo!)
+      (line sequence-menu)
       (item sequence-menu (tr 'sequence-view) show-sheet! #\e)
       (item sequence-menu (tr 'sequence-clear)
             (lambda () (when (pair? (sequence-entries (model-seq model))) (clear-sequence!))))

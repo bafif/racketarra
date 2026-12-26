@@ -307,3 +307,29 @@
     (define m (select-variant (search text (with START 'capo capo)) 9999))
     (define saved (model-seq (save-chord m)))
     (check-equal? (string->sequence (sequence->string saved)) saved)))
+
+(test-case "changes to the chords are undone and redone, one by one"
+  (define (delete m index) (edit-sequence m (lambda (s) (sequence-remove s index))))
+  (define m (delete SONG 1))
+  (check-equal? (saved-names (undo-edit m)) (saved-names SONG))
+  (check-equal? (saved-names (redo-edit (undo-edit m))) (saved-names m))
+  (check-equal? (saved-names (undo-edit (undo-edit (delete m 0)))) (saved-names SONG))
+  (check-equal? (saved-names (undo-edit (edit-sequence SONG sequence-clear))) (saved-names SONG))
+  ; Replacing a chord is a change too, and it can be done twice in a row.
+  (define replaced (replace-loaded (step-variant (load-entry SONG 1) 1)))
+  (check-equal? (model-seq (undo-edit replaced)) (model-seq SONG))
+  (check-equal? (model-loaded replaced) 1)
+  ; What was undone is lost when something else is done.
+  (check-false (can-redo? (delete (undo-edit m) 0)))
+  ; A move that goes nowhere is not a step.
+  (check-equal? (edit-sequence SONG (lambda (s) (sequence-move s 0 -1))) SONG))
+
+(test-case "undoing leaves the title, and never reaches another song"
+  (define m (set-title (edit-sequence SONG sequence-clear) "Later"))
+  (check-equal? (sequence-title (model-seq (undo-edit m))) "Later")
+  (check-equal? (saved-names (undo-edit m)) (saved-names SONG))
+  (check-false (can-undo? (new-sequence m)))
+  (check-equal? (undo-edit START) START)
+  (check-equal? (redo-edit START) START)
+  (define saved (sequence-saved SONG "song.txt"))
+  (check-false (model-dirty? (undo-edit (edit-sequence saved sequence-clear)))))

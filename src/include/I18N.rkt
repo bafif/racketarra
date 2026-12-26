@@ -110,6 +110,8 @@
     (sequence-clear-confirm "¿Querés borrar todos los acordes de la secuencia?"
                             "Do you want to delete every chord in the sequence?")
     (sequence-view "Ver secuencia" "View sequence")
+    (undo "Deshacer" "Undo")
+    (redo "Rehacer" "Redo")
 
     ; SEQUENCE SHEET
     (sheet-window "Secuencia completa" "Full sequence")
@@ -235,8 +237,8 @@
      "Un clic en la cejuela deja la cuerda al aire; un clic en la X la deja muda."
      "Click the nut to leave a string open; click the X to mute it.")
     (how-to-sequence
-     "«Guardar acorde» lo suma a la secuencia. «Ver secuencia» la muestra completa, para guardarla como imagen o PDF."
-     "“Save chord” adds it to the sequence. “View sequence” shows all of it, to save as an image or a PDF.")
+     "«Guardar acorde» lo suma a la secuencia. «Ver secuencia» la muestra completa, para guardarla como imagen o PDF. Ctrl+Z (Cmd+Z en Mac) deshace el último cambio en sus acordes."
+     "“Save chord” adds it to the sequence. “View sequence” shows all of it, to save as an image or a PDF. Ctrl+Z (Cmd+Z on a Mac) undoes the last change to its chords.")
 
     ; ABOUT
     (about-title "Acerca de racketarra" "About racketarra")
