@@ -55,7 +55,8 @@ C x32010
 ```
 
 Las cuerdas van de la más grave a la más aguda, con `x` para la que no suena. Los trastes de dos cifras se separan con guiones (`D x-x-12-14-15-14`).
-Con `tuning:` y `capo:` se cambian la afinación y el capotraste de los acordes que siguen.
+Con `tuning:` y `capo:` se cambian la afinación y el capotraste de los acordes que siguen. La afinación va en números MIDI, de la
+cuerda más grave a la más aguda: `tuning: 38 45 50 55 59 64` es la estándar con la sexta en Re.
 
 ## Cómo está hecho
 
@@ -63,8 +64,8 @@ La parte musical no sabe nada de ventanas y se prueba sola: `THEORY` entiende y 
 que una mano puede tocar y `NAMING` va de los dedos al nombre. El mástil y los diagramas se dibujan con `racket/draw`, la ventana es de `racket/gui`
 y el sonido se mezcla en Racket a partir de grabaciones.
 
-Una digitación entra si abarca hasta 4 trastes y 4 dedos (la cejilla cuenta como uno), tiene todas las notas del acorde y las cuerdas mudas quedan en
-los bordes. Las cuerdas al aire se combinan solo con los primeros cuatro trastes, salvo que fijes una al aire.
+Una digitación entra si abarca hasta 4 trastes y 4 dedos (la cejilla cuenta como uno), tiene todas las notas del acorde (si hay menos cuerdas que notas,
+falta la quinta) y las cuerdas mudas quedan en los bordes. Las cuerdas al aire se combinan solo con los primeros cuatro trastes, salvo que fijes una al aire.
 
 ```
 raco test tests                      # pruebas; en Linux sin pantalla, con xvfb-run

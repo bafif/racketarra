@@ -11,7 +11,7 @@ nota MIDI que suena (40 es el Mi de la sexta cuerda al aire).
   El texto completo, tal como viene en el archivo original, está en `CC0-1.0.txt`.
 
 CC0 permite copiar, modificar y repartir las grabaciones sin condiciones, así que se pueden incluir en este programa,
-que es GPLv3. Las muestras modificadas se reparten también bajo CC0 1.0.
+que es GPL versión 3 o posterior. Las muestras modificadas se reparten también bajo CC0 1.0.
 
 ## Cambios respecto del original
 
