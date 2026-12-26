@@ -26,6 +26,14 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check that the program says the version of the tag
+        if: github.ref_type == 'tag'
+        run: |
+          grep -qxF "(define version \"${TAG#v}\")" info.rkt ||
+          { echo "info.rkt does not say ${TAG#v}"; exit 1; }
       - name: Create the draft
         if: github.ref_type == 'tag'
         env:

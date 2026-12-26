@@ -7,6 +7,7 @@
          racket/list
          racket/path
          racket/string
+         (only-in "../../info.rkt" [#%info-lookup info-ref])
          "COLORS.rkt"
          "I18N.rkt"
          "WIDGETS.rkt")
@@ -20,7 +21,8 @@
          show-about
          VERSION)
 
-(define VERSION "0.1")
+; Written in one place only, the one that packages use.
+(define VERSION (info-ref 'version))
 
 ; QUESTIONS
 ;;;;;;;;;;;
