@@ -73,4 +73,4 @@ racket tools/BUILD.rkt --check       # arma el programa para tu sistema en dist/
 
 ## Licencia
 
-GPL versión 3. Las grabaciones de guitarra tienen su propia licencia, en [assets/samples/LICENSE.md](assets/samples/LICENSE.md).
+GPL versión 3 o posterior. Las grabaciones de guitarra tienen su propia licencia, en [assets/samples/LICENSE.md](assets/samples/LICENSE.md).
