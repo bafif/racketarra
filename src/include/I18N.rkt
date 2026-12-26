@@ -243,8 +243,8 @@
     (about-description "Un programa en Racket para buscar, nombrar y guardar acordes de guitarra."
                        "A Racket program to find, name and save guitar chords.")
     (about-version "Versión ~a" "Version ~a")
-    (about-license "Software libre, con licencia GPL versión 3."
-                   "Free software under the GPL, version 3.")
+    (about-license "Software libre, con licencia GPL versión 3 o posterior."
+                   "Free software under the GPL, version 3 or later.")
     (about-samples "Sonido: Spanish classical guitar, de FreePats (CC0)."
                    "Sound: Spanish classical guitar, by FreePats (CC0).")))
 
