@@ -199,23 +199,30 @@
     (send (view 'search) focus)
     (settle)
     (define v (view 'sequence))
-    (define center (send v region-center '(card 1)))
-    (send v on-event (new mouse-event% [event-type 'motion]
-                          [x (inexact->exact (round (car center)))]
-                          [y (inexact->exact (round (cdr center)))]))
-    (settle)
-    (press v '(delete 1))
+    (define (use-delete!)
+      (define center (send v region-center '(card 1)))
+      (send v on-event (new mouse-event% [event-type 'motion]
+                            [x (inexact->exact (round (car center)))]
+                            [y (inexact->exact (round (cdr center)))]))
+      (settle)
+      (press v '(delete 1)))
+    (use-delete!)
     (check-equal? (saved-names) '("G" "G"))
     (send window undo!)
     (check-equal? (saved-names) '("G" "D" "G"))
     (send window redo!)
     (check-equal? (saved-names) '("G" "G"))
     (send window undo!)
+    (use-delete!)
+    ; Not every display gives the focus to a window that asks for it.
+    (send (send (view 'search) get-canvas) on-focus #t)
     (type "Am")
-    (when (send (view 'search) has-caret?)
-      (send window undo!)
-      (check-equal? (saved-names) '("G" "D" "G"))
-      (check-not-equal? (send (view 'search) get-text) "Am"))
+    (send window undo!)
+    (check-equal? (saved-names) '("G" "G"))
+    (check-not-equal? (send (view 'search) get-text) "Am")
+    ; Once there is no more text to undo, it is the turn of the chords.
+    (for ([_ 200] #:unless (= (length (saved-names)) 3)) (send window undo!))
+    (check-equal? (saved-names) '("G" "D" "G"))
     (type "D"))
 
   (test-case "files are saved, opened again and never lost without asking"

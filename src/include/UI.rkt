@@ -98,7 +98,6 @@
       (define before (sequence-entries (model-seq old)))
       (define now (sequence-entries (model-seq model)))
       (unless (equal? before now) (set! typed-last? #f))
-      (enable-undo!)
       (when (and (> (length now) (length before)) (pair? before))
         (reveal-in! sequence-view (sub1 (length now))))
       (when (and (grid?) (model-index model))
@@ -116,7 +115,10 @@
     (define (undo-or-redo! operation change)
       (define field
         (and typed-last?
-             (for/first ([f (in-list (list search-field title-field))] #:when (send f has-caret?)) f)))
+             (for/first ([f (in-list (list search-field title-field))]
+                         #:when (and (send f has-caret?)
+                                     (send (send f get-editor) can-do-edit-operation? operation)))
+               f)))
       (if field
           (send (send field get-editor) do-edit-operation operation)
           (update! change)))
@@ -801,13 +803,6 @@
 
     (define menu-bar (new menu-bar% [parent this]))
 
-    ; Made again with every language.
-    (define undo-item #f)
-    (define redo-item #f)
-    (define (enable-undo!)
-      (send undo-item enable (can-undo? model))
-      (send redo-item enable (can-redo? model)))
-
     (define (build-menus!)
       (for ([item (in-list (send menu-bar get-items))]) (send item delete))
       (define (menu title) (new menu% [label title] [parent menu-bar]))
@@ -840,10 +835,10 @@
       (item chord-menu (tr 'sequence-save-chord) save-chord! #\d)
 
       (define sequence-menu (menu (tr 'menu-sequence)))
-      (set! undo-item (item sequence-menu (tr 'undo) (lambda () (undo!)) #\z))
-      (set! redo-item (item sequence-menu (tr 'redo) (lambda () (redo!)) #\z
-                            (cons 'shift (get-default-shortcut-prefix))))
-      (enable-undo!)
+      ; Never disabled: that would leave the boxes of text without the key.
+      (item sequence-menu (tr 'undo) (lambda () (undo!)) #\z)
+      (item sequence-menu (tr 'redo) (lambda () (redo!)) #\z
+            (cons 'shift (get-default-shortcut-prefix)))
       (line sequence-menu)
       (item sequence-menu (tr 'sequence-view) show-sheet! #\e)
       (item sequence-menu (tr 'sequence-clear)
