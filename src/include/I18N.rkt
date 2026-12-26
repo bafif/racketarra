@@ -81,6 +81,7 @@
                    "The diagram of the chosen shape shows up here.")
 
     ; COLOURS
+    (root-letter "T" "R")
     (role-root "Tónica" "Root")
     (role-third "Tercera" "Third")
     (role-fifth "Quinta" "Fifth")
@@ -116,6 +117,7 @@
     ; SEQUENCE SHEET
     (sheet-window "Secuencia completa" "Full sequence")
     (sheet-title "Título" "Title")
+    (sheet-tuning "Afinación: ~a" "Tuning: ~a")
     (sheet-title-placeholder "Título (opcional)" "Title (optional)")
     (sheet-save-png "Guardar como imagen" "Save as image")
     (sheet-save-pdf "Guardar como PDF" "Save as PDF")
@@ -130,6 +132,10 @@
     (unsaved-title "Cambios sin guardar" "Unsaved changes")
     (unsaved-question "La secuencia «~a» tiene cambios sin guardar. ¿Querés guardarlos?"
                       "The sequence “~a” has unsaved changes. Do you want to save them?")
+    (changed-outside-title "El archivo cambió" "The file has changed")
+    (changed-outside "«~a» cambió fuera del programa. Si guardás, esos cambios se pierden."
+                     "“~a” was changed outside the program. If you save, those changes will be lost.")
+    (save-anyway "Guardar igual" "Save anyway")
     (overwrite-question "Ya existe «~a». ¿Querés reemplazarlo?"
                         "“~a” already exists. Do you want to replace it?")
     (open-dialog "Abrir una secuencia" "Open a sequence")
@@ -176,6 +182,8 @@
     (settings-instrument "Instrumento" "Instrument")
     (settings-sound "Sonido" "Sound")
     (settings-reset "Volver a los valores iniciales" "Restore defaults")
+    (settings-reset-confirm "Vas a perder la afinación que armaste. ¿Querés volver a los valores iniciales?"
+                            "You will lose the tuning you made. Do you want to restore the defaults?")
 
     (language "Idioma" "Language")
     (language-es "Español" "Español")

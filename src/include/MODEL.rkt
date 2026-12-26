@@ -7,6 +7,7 @@
 (require racket/list
          racket/string
          "BASE.rkt"
+         "I18N.rkt"
          "NAMING.rkt"
          "NECK.rkt"
          "SEQUENCE.rkt"
@@ -222,7 +223,7 @@
 
 (define (dot-text pc ch settings)
   (if (and ch (eq? (hash-ref settings 'dot-label) 'function))
-      (role-label pc ch)
+      (if (eq? (note-role pc ch) 'root) (tr 'root-letter) (role-label pc ch))
       (note-name pc (hash-ref settings 'notation) #:chord ch)))
 
 (define (shape-labels shape tuning ch settings)

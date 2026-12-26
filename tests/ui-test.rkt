@@ -252,6 +252,43 @@
     (check-equal? (saved-names) '("G" "D" "G"))
     (check-regexp-match #rx"Línea 1" (first errors)))
 
+  (test-case "what somebody else wrote in the file is not lost without asking"
+    (define file (build-path dir "canción.txt"))
+    (define (add-by-hand)
+      (call-with-output-file file #:exists 'append (lambda (out) (write-string "Am x02210\n" out))))
+    (define questions 0)
+    (define (answer yes?)
+      (current-ask-yes-no (lambda _ (set! questions (add1 questions)) yes?)))
+    (answer #f)
+    (check-true (send window save!))
+    (check-equal? questions 0)
+    (add-by-hand)
+    (define by-hand (file->string file))
+    (check-false (send window save!))
+    (check-equal? questions 1)
+    (check-equal? (file->string file) by-hand)
+    (answer #t)
+    (check-true (send window save!))
+    (check-equal? (load-sequence file) (model-seq (model)))
+    (check-true (send window save!))
+    (check-equal? questions 2)
+    (current-ask-yes-no (lambda _ #t)))
+
+  (test-case "a chord that starts a row can be seen"
+    (define v (view 'sequence))
+    (define-values (w h) (send v get-client-size))
+    (define before (model-seq (model)))
+    (type "Am")
+    (for ([i (in-range 24)])
+      (press (view 'name) 'save)
+      (define last-one (list 'card (sub1 (length (saved-names)))))
+      (send v paint-on (send v get-dc))
+      ; Down to its foot, and not only its upper half.
+      (check <= (+ (cdr (send v region-center last-one)) 70) h (format "~a" last-one)))
+    (for ([_ 24]) (send window undo!))
+    (check-equal? (model-seq (model)) before)
+    (type ""))
+
   (test-case "every setting is painted at once in every window"
     (send window show-settings!)
     (press (view 'tools) 'see)

@@ -89,6 +89,7 @@
     (define/public (scroll-to! y)
       (set! scroll (max 0 (min y scroll-room)))
       (refresh))
+    (define/public (make-room! y) (set! scroll-room (max scroll-room y)))
     (define/public (clamp-scroll! room)
       (set! scroll-room (max 0 room))
       (set! scroll (max 0 (min scroll scroll-room))))

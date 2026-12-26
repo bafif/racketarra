@@ -87,6 +87,19 @@
   (check-exn exn:fail? (lambda () (save-sheet-png nowhere (items 2))))
   (check-exn exn:fail? (lambda () (save-sheet-pdf nowhere (items 2)))))
 
+(test-case "the tuning takes a line of its own, or goes with each chord"
+  (check < (sheet-height 800 1 'classic) (sheet-height 800 1 'classic #:subtitle "DADGAD"))
+  (define asked '())
+  (define dc (new bitmap-dc% [bitmap (make-bitmap 800 800)]))
+  (draw-sheet dc 800 (items 3) #:subtitle "x"
+              #:tuning-label (lambda (tuning) (set! asked (cons (length tuning) asked)) "x"))
+  (check-equal? asked '(4 6 6))
+  (for ([n '(36 37 100)])
+    (with-file (path "pdf")
+      (save-sheet-pdf path (items n) #:title "Zamba" #:subtitle "DADGAD")
+      (check-equal? (pdf-page-count path)
+                    (length (sheet-pages (items n) 'classic #:title "Zamba" #:subtitle "DADGAD"))))))
+
 (test-case "the capo text is only asked for the chords that have one"
   (define asked '())
   (define dc (new bitmap-dc% [bitmap (make-bitmap 800 800)]))

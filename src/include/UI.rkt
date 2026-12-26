@@ -4,6 +4,7 @@
 ; does into changes of that state.
 
 (require racket/class
+         racket/file
          racket/gui/base
          racket/list
          racket/path
@@ -628,6 +629,9 @@
                      #:style (setting model 'diagram-style) #:strings (sequence-strings)
                      #:left? (setting model 'left-handed?)
                      #:selected (model-loaded model)
+                     #:note (lambda (c)
+                              (and (not (eq? (tuning-preset (card-tuning c)) 'standard))
+                                   (tuning-name (card-tuning c) settings)))
                      #:tools
                      (lambda (i)
                        (list
@@ -729,16 +733,31 @@
       (change-settings! (hash-set (model-settings model) 'last-sequence
                                   (and path (path->string (path->complete-path path))))))
 
+    ; The file as it was when it was last read or written here. It can also be
+    ; edited by hand, and saving must not take that away without asking.
+    (define on-disk #f)
+    (define (keep-contents! path) (set! on-disk (file->bytes path)))
+    (define (may-write? path)
+      (or (not (equal? path (model-path model)))
+          (not (file-exists? path))
+          (equal? (file->bytes path) on-disk)
+          ((current-ask-yes-no) this (tr 'changed-outside-title)
+                                (tr 'changed-outside (path->string (file-name-from-path path)))
+                                (tr 'save-anyway))))
+
     ; -> whether it was saved
     (define (save-to! path)
       (with-handlers ([exn:fail?
                        (lambda (e)
                          ((current-show-error) this (tr 'error-save (path->string path)))
                          #f)])
-        (save-sequence! (model-seq model) path)
-        (update! (lambda (m) (sequence-saved m path)))
-        (remember-file! path)
-        #t))
+        (and (may-write? path)
+             (begin
+               (save-sequence! (model-seq model) path)
+               (keep-contents! path)
+               (update! (lambda (m) (sequence-saved m path)))
+               (remember-file! path)
+               #t))))
 
     (define/public (save!)
       (if (model-path model) (save-to! (model-path model)) (save-as!)))
@@ -784,6 +803,7 @@
                                              "")))
                          #f)])
         (define s (load-sequence path))
+        (keep-contents! path)
         (update! (lambda (m) (sequence-opened m s path)))
         (remember-file! path)
         #t))

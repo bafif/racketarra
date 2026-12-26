@@ -4,6 +4,7 @@
 
 (require racket/class
          racket/gui/base
+         racket/list
          racket/string
          "CARDS.rkt"
          "COLORS.rkt"
@@ -11,6 +12,7 @@
          "I18N.rkt"
          "SEQUENCE.rkt"
          "SHEET.rkt"
+         "TUNINGS.rkt"
          "WIDGETS.rkt")
 
 (provide sheet-window%
@@ -18,6 +20,7 @@
 
 (define PNG_FILTER "*.png")
 (define PDF_FILTER "*.pdf")
+(define STANDARD (cdr (assq 'standard TUNING_PRESETS)))
 
 ; A name for a file out of what the user called the sequence.
 (define (file-name-for title)
@@ -86,13 +89,33 @@
               (hash-ref settings 'diagram-style)
               (hash-ref settings 'left-handed?)))
 
+    ; A shape means nothing without its tuning. When there is only one it goes
+    ; under the title, unless it is the usual; otherwise, with each chord.
+    ; -> values subtitle tuning-label
+    (define (tuning-parts items)
+      (define settings (get-settings))
+      (define (name tuning) (tuning-name tuning settings))
+      (define tunings (remove-duplicates (map sheet-item-tuning items)))
+      (cond
+        [(or (null? tunings) (equal? tunings (list STANDARD))) (values #f #f)]
+        [(null? (cdr tunings))
+         (define tuning (car tunings))
+         (define notes
+           (tuning-label tuning (if (eq? (hash-ref settings 'notation) 'latin) 'latin 'american)))
+         (values (tr 'sheet-tuning
+                     (if (tuning-preset tuning) (string-append (name tuning) " (" notes ")") notes))
+                 #f)]
+        [else (values #f name)]))
+
     (define (capo-text capo) (tr 'capo-label capo))
 
     (define (paint-sheet view dc w h)
       (define-values (items labels title style left?) (sheet-parts))
+      (define-values (subtitle per-chord) (tuning-parts items))
       (define print (get-theme 'print))
       (define page-w (- w SCROLLBAR_WIDTH 24))
-      (define page-h (max (- h 24) (sheet-height page-w (length items) style #:title title)))
+      (define page-h (max (- h 24) (sheet-height page-w (length items) style
+                                                  #:title title #:subtitle subtitle)))
       (draw-scrolled
        view dc 0 0 w h (+ page-h 24)
        (lambda (top)
@@ -100,7 +123,8 @@
          (define-values (ox oy) (send dc get-origin))
          (send dc set-origin (+ ox 12) (+ oy top 12))
          (draw-sheet dc page-w items #:title title #:style style #:left? left?
-                     #:capo-label capo-text #:labels labels)
+                     #:capo-label capo-text #:labels labels
+                     #:subtitle subtitle #:tuning-label per-chord)
          (send dc set-origin ox oy)))
       (when (null? items)
         (draw-label dc (tr 'sequence-empty) (/ (- w SCROLLBAR_WIDTH) 2) (/ h 2)
@@ -122,6 +146,7 @@
 
     (define (export kind)
       (define-values (items labels title style left?) (sheet-parts))
+      (define-values (subtitle per-chord) (tuning-parts items))
       (define png? (eq? kind 'png))
       (define path
         (ask-new-file (if png? (tr 'png-dialog) (tr 'pdf-dialog)) this (get-directory)
@@ -136,7 +161,8 @@
                            ((current-show-error) this (tr 'error-save (path->string name))))])
           ((if png? save-sheet-png save-sheet-pdf)
            path items #:title title #:style style #:left? left?
-           #:capo-label capo-text #:labels labels)
+           #:capo-label capo-text #:labels labels
+           #:subtitle subtitle #:tuning-label per-chord)
           (set! saved-message (tr 'sheet-saved (path->string name)))
           (send foot refresh))))
 

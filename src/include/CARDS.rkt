@@ -13,6 +13,7 @@
          "SEQUENCE.rkt"
          "SHEET.rkt"
          "THEORY.rkt"
+         "TUNINGS.rkt"
          "WIDGETS.rkt")
 
 (provide (struct-out card)
@@ -21,6 +22,7 @@
          draw-cards
          reveal-card!
          note-list
+         tuning-name
          nameless-text)
 
 (struct card (name shape tuning capo roles labels))
@@ -31,6 +33,13 @@
 
 (define (note-list pcs ch notation separator)
   (string-join (for/list ([pc (in-list pcs)]) (note-name pc notation #:chord ch)) separator))
+
+; "DADGAD", or the notes of a tuning that has no name of its own.
+(define (tuning-name tuning settings)
+  (define preset (tuning-preset tuning))
+  (if preset
+      (tr-option 'tuning preset)
+      (tuning-label tuning (if (eq? (hash-ref settings 'notation) 'latin) 'latin 'american))))
 
 ; What a position without a name is called: with one or two strings, its
 ; notes, "A, E · La, Mi".
@@ -80,7 +89,11 @@
   (define scroll (send view get-scroll))
   (cond
     [(< (- top EDGE) scroll) (send view scroll-to! (- top EDGE))]
-    [(> (+ top CARD_HEIGHT EDGE) (+ scroll h)) (send view scroll-to! (- (+ top CARD_HEIGHT EDGE) h))]))
+    [(> (+ top CARD_HEIGHT EDGE) (+ scroll h)) 
+     ; The row may be new, and the view not painted since.
+     (define y (- (+ top CARD_HEIGHT EDGE) h))
+     (send view make-room! y)
+     (send view scroll-to! y)]))
 
 ; DRAWING
 ;;;;;;;;;
@@ -88,9 +101,11 @@
 ; card-at: index -> card, called only for those in sight: a chord may have
 ; hundreds of variants. pick: receives the index that was clicked.
 ; strings: the most that a card has. tools: #f, or for an index the buttons that show up under the mouse, as
-; (list id icon tip action danger?). spread?: whether the columns fill the width.
+; (list id icon tip action danger?). note: from a card, what goes under it
+; after the capo, or #f. spread?: whether the columns fill the width.
 (define (draw-cards view dc x y w h count card-at pick
                     #:style style #:strings strings #:left? left? #:selected [selected #f] #:tools [tools #f]
+                    #:note [note (lambda (c) #f)]
                     #:spread? [spread? #f])
   (define t (ui-theme))
   (define columns (columns-in w style strings))
@@ -138,10 +153,11 @@
                          #f (fourth b) #:kind 'ghost #:icon (second b) #:tip (third b)
                          #:danger? (fifth b)))]
          [else
-          (define number (number->string (add1 i)))
           (define foot
-            (if (positive? (card-capo c))
-                (string-append number " · " (tr 'capo-label (card-capo c)))
-                number))
-          (draw-label dc foot (+ cx (/ cell-w 2)) (+ foot-y 9)
+            (string-join
+             (append (list (number->string (add1 i)))
+                     (if (positive? (card-capo c)) (list (tr 'capo-label (card-capo c))) '())
+                     (let ([text (note c)]) (if text (list text) '())))
+             " · "))
+          (draw-label dc (fit-text dc foot cell-w 11) (+ cx (/ cell-w 2)) (+ foot-y 9)
                       #:size 11 #:color (theme-secondary t) #:align 'center)])))))

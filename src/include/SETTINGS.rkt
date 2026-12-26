@@ -126,16 +126,16 @@
          (newline out)))
      (get-output-string out))))
 
-; The text goes to a new file that then takes the place of the old one: if
+; The content, a string or bytes, goes to a new file that then takes the place of the old one: if
 ; anything fails halfway, the old one is still whole.
-(define (write-file-atomically! path text)
+(define (write-file-atomically! path content)
   (let* ([target (follow-links path)]
          [mode (and (file-exists? target)
                     (file-or-directory-permissions target 'bits))])
     (call-with-atomic-output-file
      target
      (lambda (out temporary-path)
-       (write-string text out)
+       (if (bytes? content) (write-bytes content out) (write-string content out))
        (when mode
          (file-or-directory-permissions temporary-path mode))))))
 

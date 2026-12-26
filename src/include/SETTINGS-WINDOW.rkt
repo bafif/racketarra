@@ -7,6 +7,7 @@
          racket/list
          racket/math
          "COLORS.rkt"
+         "DIALOGS.rkt"
          "I18N.rkt"
          "SETTINGS.rkt"
          "TUNINGS.rkt"
@@ -209,8 +210,14 @@
                [width (button-width dc (tr 'settings-reset))])
           (draw-button view dc 'reset MARGIN (+ y 22) width BUTTON_HEIGHT (tr 'settings-reset)
                        ; Where the last sequence was is not a preference.
-                       (lambda () (change! (hash-set (default-settings) 'last-sequence
-                                                     (hash-ref (settings) 'last-sequence)))))
+                       ; A tuning made string by string is, and takes a while.
+                       (lambda ()
+                         (when (or (tuning-preset tuning)
+                                   ((current-ask-yes-no) this (tr 'settings-reset)
+                                                         (tr 'settings-reset-confirm)
+                                                         (tr 'settings-reset)))
+                           (change! (hash-set (default-settings) 'last-sequence
+                                              (hash-ref (settings) 'last-sequence))))))
           (set! content-height (+ (- y top) 22 BUTTON_HEIGHT MARGIN))))
 
       (define known content-height)
