@@ -15,6 +15,7 @@ los dedos y te dice qué acorde es. Los que te sirven los guardás en una secuen
   que la respetan. Sirve para encontrar cambios de acorde cómodos.
 - **El camino inverso.** Con el buscador vacío, los clics arman una posición y el nombre aparece mientras marcás, con todos los que le
   caben: `C6` es también `Am7/C`.
+- **Escucharlo.** Cada acorde suena con grabaciones de guitarra, con la afinación y el capotraste que tenga puestos.
 - **Guardar una secuencia.** Cada acorde guardado suma su diagrama abajo a la izquierda. Se pueden mover, repetir y borrar, y la
   secuencia completa sale como imagen o PDF.
 
