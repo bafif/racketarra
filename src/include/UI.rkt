@@ -157,7 +157,7 @@
                          (unless settings-error-shown?
                            (set! settings-error-shown? #t)
                            ((current-show-error) this (tr 'error-settings))))])
-        (save-settings! (model-settings model))))
+        (save-settings! (lasting-settings model))))
 
     ; Moving from one variant to the next leaves the sequence as it was.
     (define (refresh-views! sequence?)
@@ -378,7 +378,9 @@
       (define capo (setting model 'capo))
       (define preset (tuning-preset tuning))
       (define strings (tuning-label tuning (if (eq? (setting model 'notation) 'latin) 'latin 'american)))
-      (define tail (if (zero? capo) "" (string-append " · " (tr 'capo-label capo))))
+      (define tail
+        (string-append (if (zero? capo) "" (string-append " · " (tr 'capo-label capo)))
+                       (if (borrowed? model) (string-append " · " (tr 'of-the-song)) "")))
       (define full
         (string-append (if preset (tr-option 'tuning preset) (tr 'tuning-custom)) " · " strings tail))
       (if (<= (button-width dc full) room) full (string-append strings tail)))
@@ -689,6 +691,7 @@
               (new settings-window% [parent this]
                    [settings (lambda () (model-settings model))]
                    [change! (lambda (s) (change-settings! s))]
+                   [restore! (lambda (s) (update! (lambda (m) (restore-settings m s))))]
                    [ring (lambda (midis) (ring midis))])))
       (send settings-window show #t))
 

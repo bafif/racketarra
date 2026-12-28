@@ -29,7 +29,7 @@
          model-message
          shape-roles shape-labels
          ; settings
-         update-settings
+         update-settings restore-settings lasting-settings borrowed?
          ; sequence
          model-dirty? can-save-chord? save-chord replace-loaded load-entry
          edit-sequence undo-edit redo-edit can-undo? can-redo?
@@ -48,8 +48,10 @@
 ; loaded    : index of the saved chord that is back on the neck, or #f
 ; past      : sequences before each change of its chords, the last one first
 ; future    : the ones that were undone, the next one first
+; own       : #f, or the tuning and the capo of the user, as a hash, while
+;             those of a saved chord are in their place
 (struct model (settings text chord pins shape preferred variants index seq saved path loaded
-                past future)
+                past future own)
   #:transparent)
 
 (define (free-strings settings)
@@ -57,7 +59,7 @@
 
 (define (make-model settings)
   (model settings "" #f (free-strings settings) (free-strings settings) #f '() #f
-         empty-sequence empty-sequence #f #f '() '()))
+         empty-sequence empty-sequence #f #f '() '() #f))
 
 (define (setting m key) (hash-ref (model-settings m) key))
 (define (max-fret settings) (- NECK_FRETS (hash-ref settings 'capo)))
@@ -311,7 +313,33 @@
            marks)
       (free-strings settings)))
 
+; What the user changes by hand is theirs, also with a song open.
 (define (update-settings m settings)
+  (define own
+    (and (model-own m)
+         (for/hash ([(key value) (in-hash (model-own m))])
+           (values key (if (equal? (hash-ref settings key) (setting m key))
+                           value
+                           (hash-ref settings key))))))
+  (apply-settings (struct-copy model m [own own]) settings))
+
+; All of them at once, with nothing left for later.
+(define (restore-settings m settings)
+  (apply-settings (struct-copy model m [own #f]) settings))
+
+; The tuning and the capo of a song are only for as long as it is open.
+(define (borrowed? m)
+  (and (model-own m)
+       (for/or ([(key value) (in-hash (model-own m))]) (not (equal? value (setting m key))))))
+(define (lasting-settings m)
+  (for/fold ([settings (model-settings m)]) ([(key value) (in-hash (or (model-own m) (hash)))])
+    (hash-set settings key value)))
+(define (borrow m)
+  (or (model-own m) (hash 'tuning (setting m 'tuning) 'capo (setting m 'capo))))
+(define (settings-of-entry m e)
+  (hash-set* (model-settings m) 'tuning (entry-tuning e) 'capo (entry-capo e)))
+
+(define (apply-settings m settings)
   (define shape (fit-marks (model-shape m) settings))
   (define same-notes?
     (and (equal? (hash-ref settings 'tuning) (setting m 'tuning)) (equal? shape (model-shape m))))
@@ -392,12 +420,12 @@
 ; among them is shown as a built one.
 (define (load-entry m index)
   (define e (list-ref (sequence-entries (model-seq m)) index))
-  (define settings
-    (hash-set* (model-settings m) 'tuning (entry-tuning e) 'capo (entry-capo e)))
+  (define settings (settings-of-entry m e))
   (define ch (entry-chord e))
   (define ready
     (struct-copy model m
                  [settings settings]
+                 [own (borrow m)]
                  [pins (free-strings settings)]
                  [shape (fit-marks (model-shape m) settings)]
                  [loaded index]))
@@ -410,9 +438,21 @@
       (find-again (struct-copy model ready
                                [text ""] [chord #f] [shape (entry-shape e)] [preferred ch]))))
 
+; The song that leaves takes its tuning and capo with it.
 (define (with-sequence m s path)
-  (struct-copy model m [seq s] [saved s] [path path] [loaded #f] [past '()] [future '()]))
+  (define back
+    (if (equal? (lasting-settings m) (model-settings m))
+        m
+        (apply-settings m (lasting-settings m))))
+  (struct-copy model back [own #f] [seq s] [saved s] [path path] [loaded #f] [past '()] [future '()]))
 
 (define (new-sequence m) (with-sequence m empty-sequence #f))
-(define (sequence-opened m s path) (with-sequence m s path))
+; The one that comes brings those of its last chord, the one to go on from.
+(define (sequence-opened m s path)
+  (define opened (with-sequence m s path))
+  (define entries (sequence-entries s))
+  (define settings (if (pair? entries) (settings-of-entry opened (last entries)) (model-settings opened)))
+  (if (equal? settings (model-settings opened))
+      opened
+      (apply-settings (struct-copy model opened [own (borrow opened)]) settings)))
 (define (sequence-saved m path) (struct-copy model m [saved (model-seq m)] [path path]))

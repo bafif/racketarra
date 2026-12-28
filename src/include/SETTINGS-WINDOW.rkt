@@ -53,11 +53,12 @@
 (define ROW 46)
 (define CONTROL_ROOM 410)
 
-; settings: -> the current ones; change!: receives the new ones.
+; settings: -> the current ones; change!: receives the new ones; restore!: the
+; same, when they are the initial ones.
 ; ring: plays a list of MIDI notes, to hear a string while it is tuned.
 (define settings-window%
   (class (keyboard-mixin frame%)
-    (init-field settings change! ring)
+    (init-field settings change! restore! ring)
     (super-new [label (tr 'settings-title)] [width WIDTH] [height 760]
                [stops (lambda () (list view))]
                [other-key (lambda (event typing?)
@@ -216,8 +217,8 @@
                                    ((current-ask-yes-no) this (tr 'settings-reset)
                                                          (tr 'settings-reset-confirm)
                                                          (tr 'settings-reset)))
-                           (change! (hash-set (default-settings) 'last-sequence
-                                              (hash-ref (settings) 'last-sequence))))))
+                           (restore! (hash-set (default-settings) 'last-sequence
+                                               (hash-ref (settings) 'last-sequence))))))
           (set! content-height (+ (- y top) 22 BUTTON_HEIGHT MARGIN))))
 
       (define known content-height)

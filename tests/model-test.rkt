@@ -284,6 +284,28 @@
   (check-equal? (model-loaded (set-title m "Song")) 1)
   (check-equal? (replace-loaded SONG) SONG))
 
+(test-case "the tuning and the capo of a song leave with it"
+  (define DADGAD '(38 45 50 55 57 62))
+  (define song (model-seq (save-chord (search "D" (with START 'tuning DADGAD 'capo 3)))))
+  (define mine (with START 'capo 1))
+  (define (instrument m) (list (setting m 'tuning) (setting m 'capo)))
+  (define opened (sequence-opened mine song #f))
+  (check-equal? (instrument opened) (list DADGAD 3))
+  (check-true (borrowed? opened))
+  (check-equal? (hash-ref (lasting-settings opened) 'capo) 1)
+  (check-equal? (instrument (new-sequence opened)) (instrument mine))
+  (check-false (borrowed? (new-sequence opened)))
+  (check-equal? (instrument (sequence-opened opened empty-sequence #f)) (instrument mine))
+  ; Also when it was put together here and a chord is touched again.
+  (define touched (load-entry (with (save-chord (search "G" (with START 'capo 3))) 'capo 0) 0))
+  (check-equal? (setting touched 'capo) 3)
+  (check-equal? (setting (new-sequence touched) 'capo) 0)
+  ; What is changed by hand stays, and the rest comes back.
+  (define changed (with opened 'capo 5))
+  (check-equal? (hash-ref (lasting-settings changed) 'capo) 5)
+  (check-equal? (instrument (new-sequence changed)) (list (setting mine 'tuning) 5))
+  (check-equal? (setting (new-sequence (restore-settings opened (model-settings START))) 'capo) 0))
+
 (test-case "a saved chord brings its tuning and capo"
   (define uke (save-chord (search "F" (with START 'tuning UKULELE 'capo 3))))
   (define back (load-entry (with uke 'tuning '(40 45 50 55 59 64) 'capo 0) 0))

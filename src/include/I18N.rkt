@@ -63,6 +63,7 @@
     (clear-neck "Limpiar el mástil" "Clear the neck")
     (sounds-as "suena ~a" "sounds as ~a")
     (capo-label "Capo ~a" "Capo ~a")
+    (of-the-song "de la canción" "from the song")
 
     ; A PINNED NOTE THAT IS NOT IN THE CHORD
     (foreign-note "~a no es una nota de ~a (~a)." "~a is not a note of ~a (~a).")
