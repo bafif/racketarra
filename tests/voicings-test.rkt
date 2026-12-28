@@ -34,6 +34,11 @@
                                      "E7" '(0 2 0 1 0 0)
                                      "D7" '(x x 0 2 1 2)
                                      "B7" '(x 2 1 2 0 2)
+                                     ; Nearer the nut there are only hands wide open.
+                                     "G#m" '(4 6 6 4 4 4)
+                                     "Ab" '(4 6 6 5 4 4)
+                                     "C#m" '(x 4 6 6 5 4)
+                                     "Db9" '(x 4 3 4 4 4)
                                      "C9" '(x 3 2 3 3 3)
                                      "Cmaj7" '(x 3 2 0 0 0)
                                      "Dsus4" '(x x 0 2 3 3)
@@ -288,11 +293,12 @@
       (for ([v (in-list found)]) (check-playable ch tuning v)))))
 
 (test-case "the search answers while the user types"
+  ; Time of the processor: a busy computer is not a slow search.
   (define (slowest tuning)
     (for*/fold ([worst 0]) ([quality (in-list QUALITIES)] [root 12])
-      (let ([start (current-inexact-milliseconds)])
+      (let ([start (current-process-milliseconds)])
         (find-voicings (chord root quality #f) tuning #:max-fret 23)
-        (max worst (- (current-inexact-milliseconds) start)))))
+        (max worst (- (current-process-milliseconds) start)))))
   (check-true (< (slowest STANDARD) 200))
   (check-true (< (slowest (preset 'seven-string)) 200))
   (check-true (< (slowest '(28 33 38 40 45 50 55 59 64 69)) 1000)))
@@ -304,3 +310,13 @@
   (check-false (ormap far-open? (map voicing-frets (find-voicings am STANDARD))))
   (check-not-false (member high (map voicing-frets (find-voicings am STANDARD #:pins '(#f 0 #f #f #f #f)))))
   (check-not-false (member high (map voicing-frets (find-voicings am STANDARD #:keep high)))))
+
+(test-case "a hand wide open does not come first, unless the comfortable one is far away"
+  (define (first-of text [tuning STANDARD]) (voicing-frets (first (find-voicings (parse-chord text) tuning))))
+  (check-equal? (first-of "Db") '(x 4 6 6 6 4))
+  (check-equal? (first-of "Eb") '(x 6 8 8 8 6))
+  (check-equal? (first-of "Absus2") '(4 1 1 1 4 4))
+  (check-equal? (first-of "Db" '(67 60 64 69)) '(1 1 1 4))
+  ; It is only moved.
+  (define shapes (map voicing-frets (find-voicings (parse-chord "G#m") STANDARD)))
+  (check-equal? (second shapes) '(4 2 1 4 4 4)))

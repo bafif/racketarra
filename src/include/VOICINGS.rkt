@@ -390,11 +390,28 @@
              (if (thin? frets) THIN_COST 0))
           (position-key v))))
 
-(define (sort-voicings voicings order power?)
+; From the nut upwards, but the list does not start with a hand wide open when
+; there is a comfortable shape not much further up: G#m is 466444 and then
+; 421444.
+(define NOT_MUCH_FURTHER 5)
+(define (comfortable-first sorted)
+  (define (wide? v) (= (voicing-span v) MAX_SPAN))
+  (define (comfortable? v)
+    (let ([frets (voicing-frets v)])
+      (not (or (wide? v) (cut-short? frets) (thin? frets)))))
+  (define (place-of v) (place (voicing-frets v)))
+  (define nearest (and (pair? sorted) (wide? (car sorted)) (findf comfortable? sorted)))
+  (if (and nearest (<= (- (place-of nearest) (place-of (car sorted))) NOT_MUCH_FURTHER))
+      (cons nearest (remq nearest sorted))
+      sorted))
+
+; On the short neck of a ukulele four frets are not a stretch: Db is 1114.
+(define (sort-voicings voicings order power? short-neck?)
   (let*-values ([(key) (cond [power? power-key] [(eq? order 'ease) ease-key] [else position-key])]
                 [(sorted) (sort voicings key<? #:key key #:cache-keys? #t)]
-                [(inverted rooted) (partition voicing-inversion? sorted)])
-    (append rooted inverted)))
+                [(inverted rooted) (partition voicing-inversion? sorted)]
+                [(arrange) (if (or power? short-neck? (eq? order 'ease)) values comfortable-first)])
+    (append (arrange rooted) (arrange inverted))))
 
 ; Moving through the interface asks for the same list again and again.
 (define CACHE_LIMIT 64)
@@ -419,7 +436,8 @@
                        [near   (drop-far-opens all pins keep)]
                        [wanted (if inversions? near (filter-not voicing-inversion? near))]
                        [result (sort-voicings (drop-fragments wanted keep) order
-                                              (eq? (chord-quality ch) '|5|))])
+                                              (eq? (chord-quality ch) '|5|)
+                                              (re-entrant-tuning? tuning))])
                   (when (>= (hash-count cache) CACHE_LIMIT) (hash-clear! cache))
                   (hash-set! cache (list ch tuning pins max-fret inversions? order keep) result)
                   result)))))
