@@ -21,7 +21,7 @@ los dedos y te dice qué acorde es. Los que te sirven los guardás en una secuen
 
 | De los dedos al nombre | Todas las variantes juntas, con capotraste |
 | --- | --- |
-| ![Camino inverso](docs/capturas/inverso.png) | ![Grilla de variantes en el tema oscuro](docs/capturas/grilla.png) |
+| ![Cinco dedos marcados en el mástil y su nombre, C6, que también es Am7/C](docs/capturas/inverso.png) | ![Grilla de variantes en el tema oscuro](docs/capturas/grilla.png) |
 
 ![La secuencia completa, lista para imprimir](docs/capturas/secuencia.png)
 
@@ -30,8 +30,15 @@ para zurdos, el capotraste y la afinación, que es libre cuerda por cuerda, de 3
 
 ## Cómo se abre
 
-**Sin instalar nada:** en [Releases](https://github.com/bafif/racketarra/releases) están los programas para Linux, Windows y macOS. Se
-descomprime y se abre `racketarra`. No están firmados, así que Windows y macOS avisan la primera vez.
+**Sin instalar nada:** se baja el archivo de tu sistema, se descomprime y se abre `racketarra`. No están firmados, así que Windows y
+macOS avisan la primera vez.
+
+- [Linux](https://github.com/bafif/racketarra/releases/latest/download/racketarra-linux-x86_64.tar.gz)
+- [Windows](https://github.com/bafif/racketarra/releases/latest/download/racketarra-windows-x86_64.zip)
+- macOS: [Apple Silicon](https://github.com/bafif/racketarra/releases/latest/download/racketarra-macos-aarch64.zip) o
+  [Intel](https://github.com/bafif/racketarra/releases/latest/download/racketarra-macos-x86_64.zip)
+
+Es siempre la última versión: cada cambio que pasa las pruebas en los tres sistemas se publica solo.
 
 **Desde el código**, con [Racket](https://download.racket-lang.org/) 9.3:
 
@@ -76,3 +83,4 @@ racket tools/BUILD.rkt --check       # arma el programa para tu sistema en dist/
 ## Licencia
 
 GPL versión 3 o posterior. Las grabaciones de guitarra tienen su propia licencia, en [assets/samples/LICENSE.md](assets/samples/LICENSE.md).
+Los programas para bajar llevan en `licenses/` las de Racket y las de las bibliotecas que incluyen.

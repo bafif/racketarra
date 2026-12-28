@@ -1,8 +1,7 @@
 name: Tests
 
+# What reaches main is tested by release.yml, before it is published.
 on:
-  push:
-    branches: [main]
   pull_request:
   workflow_call:
 

@@ -1,18 +1,23 @@
 name: Release
 
-# A tag such as v1.0 builds the programs and publishes them. Started by hand,
-# it only checks that they can be built and that they open.
+# Every push to main that passes the tests becomes the version to download.
+# Started by hand from another branch, it only checks that the programs can be
+# built and that they open.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
+
+# One at a time and in order, so that the last one published is the newest.
+concurrency:
+  group: release-${{ github.ref }}
 
 permissions:
   contents: read
 
 env:
   GH_REPO: ${{ github.repository }}
-  TAG: ${{ github.ref_name }}
+  PUBLISH: ${{ github.ref == 'refs/heads/main' }}
 
 jobs:
   test:
@@ -25,28 +30,39 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check that the program says the version of the tag
-        if: github.ref_type == 'tag'
+          fetch-depth: 0
+      # That of info.rkt, followed by how many commits there are: 1.1.42.
+      - name: Number the version
+        id: version
         run: |
-          grep -qxF "(define version \"${TAG#v}\")" info.rkt ||
-          { echo "info.rkt does not say ${TAG#v}"; exit 1; }
+          base=$(sed -nE 's/^\(define version "([0-9]+\.[0-9]+)"\)$/\1/p' info.rkt)
+          [ -n "$base" ] || { echo "info.rkt has no version such as 1.1"; exit 1; }
+          echo "version=$base.$(git rev-list --count HEAD)" | tee -a "$GITHUB_OUTPUT"
       - name: Create the draft
-        if: github.ref_type == 'tag'
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ steps.version.outputs.version }}
           NOTES: |
             Bajá el archivo de tu sistema, descomprimilo y abrí `racketarra` con doble clic. No hace falta instalar Racket.
 
             - **Linux:** `racketarra-linux-x86_64.tar.gz`. Usa GTK 3, que ya viene en casi todos los escritorios.
             - **Windows:** `racketarra-windows-x86_64.zip`. Si aparece un aviso de SmartScreen, elegí «Más información» y después «Ejecutar de todas formas».
             - **macOS:** `racketarra-macos-aarch64.zip` para Apple Silicon y `racketarra-macos-x86_64.zip` para Intel. La primera vez, macOS avisa que no puede verificar el programa: se autoriza en Ajustes del Sistema › Privacidad y seguridad › «Abrir igualmente».
-        run: >
+        run: |
+          # Drafts left by versions that could not be built.
+          gh release list --limit 100 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft and (.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) | .tagName' |
+            while read -r old; do gh release delete "$old" --yes; done
+          # When the same commit runs again, it only puts its files back.
           gh release view "$TAG" ||
-          gh release create "$TAG" --draft --verify-tag --title "racketarra $TAG" --notes "$NOTES"
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "racketarra ${TAG#v}" --notes "$NOTES"
 
   build:
     name: ${{ matrix.name }}
@@ -71,6 +87,13 @@ jobs:
         with:
           version: "9.3"
           architecture: ${{ matrix.architecture }}
+      - name: Write the version in the program
+        shell: bash
+        env:
+          VERSION: ${{ needs.draft.outputs.version }}
+        run: |
+          sed -i.bak -E "s/^\(define version \"[0-9.]+\"\)/(define version \"$VERSION\")/" info.rkt
+          grep -F "(define version \"$VERSION\")" info.rkt
       - name: Install a virtual display
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb libgtk-3-0t64
@@ -81,15 +104,16 @@ jobs:
         if: runner.os == 'Linux'
         run: xvfb-run -a -s "-screen 0 1600x1000x24" racket tools/BUILD.rkt --check
       - name: Add the file to the release
-        if: github.ref_type == 'tag'
+        if: env.PUBLISH == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.draft.outputs.version }}
         run: gh release upload "$TAG" dist/racketarra-* --clobber
 
   publish:
-    needs: build
-    if: github.ref_type == 'tag'
+    needs: [draft, build]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -98,4 +122,5 @@ jobs:
       - name: Publish the draft
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.draft.outputs.version }}
         run: gh release edit "$TAG" --draft=false --latest
