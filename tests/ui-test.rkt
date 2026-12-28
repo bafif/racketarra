@@ -176,6 +176,7 @@
     (define v (view 'sequence))
     ; The buttons of a chord show up when the mouse is over it.
     (define (use-button id index)
+      (send v paint-on (send v get-dc))
       (define center (send v region-center (list 'card index)))
       (send v on-event (new mouse-event% [event-type 'motion]
                             [x (inexact->exact (round (car center)))]
@@ -200,6 +201,7 @@
     (settle)
     (define v (view 'sequence))
     (define (use-delete!)
+      (send v paint-on (send v get-dc))
       (define center (send v region-center '(card 1)))
       (send v on-event (new mouse-event% [event-type 'motion]
                             [x (inexact->exact (round (car center)))]
@@ -361,7 +363,8 @@
     (make-directory (build-path dir "taken.pdf"))
     (set! next-file (build-path dir "taken.pdf"))
     (press foot 'pdf)
-    (check-equal? (length errors) (add1 before)))
+    (check-equal? (length errors) (add1 before))
+    (check-true (directory-exists? (build-path dir "taken.pdf"))))
 
   (test-case "closing asks once, and the settings and the last sequence stay"
     (set! next-answer 'cancel)

@@ -132,6 +132,10 @@
   (let* ([target (follow-links path)]
          [mode (and (file-exists? target)
                     (file-or-directory-permissions target 'bits))])
+    ; On Windows it would take the place of the folder.
+    (when (directory-exists? target)
+      (raise-arguments-error 'write-file-atomically! "there is a folder with that name"
+                             "path" target))
     (call-with-atomic-output-file
      target
      (lambda (out temporary-path)
